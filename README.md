@@ -1,5 +1,7 @@
 # Adreno 730 for Windows ARM64
 
+[GNU GPL v2 only](LICENSE) · `GPL-2.0-only`
+
 Redmi K60 · mondrian · Snapdragon 8+ Gen 1 (SM8475) · Adreno 730v3
 
 Experimental driver development for BYDJ WinPE ARM64. Hardware acceleration
@@ -30,7 +32,10 @@ microcode, signing keys, binaries or boot images are distributed here.
 
 ## Licensing
 
-See the SPDX identifiers on individual files. The kernel command engine includes
-GPL-2.0-only code. Other files carry MIT or BSD-2-Clause-Patent identifiers.
-[License texts](LICENSES/) are included for reference. Dependencies keep their
-own licenses. See the [source references](drivers/k60-a730/FIRST-SUBMIT.md#依据与许可).
+The K60 driver, installer, supporting scripts and tests are licensed under
+the [GNU General Public License version 2 only](LICENSE).
+ACPI firmware templates retain their BSD-2-Clause-Patent headers.
+External components retain their own terms, including ArmSmmu4K (MIT),
+the SM8475 clock and ZAP sources (BSD-2-Clause-Patent) and the CP register
+profile (GPL-2.0-only). See [license texts](LICENSES/) and
+[source references](drivers/k60-a730/FIRST-SUBMIT.md#依据与许可).
