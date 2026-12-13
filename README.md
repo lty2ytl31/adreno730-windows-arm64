@@ -9,8 +9,29 @@ has not been demonstrated. The active phone firmware enumerates the GPU as
 `ACPI\K60G0730`. Its resource set is incomplete. Do not use this code as a
 production display driver.
 
+## 当前进展
+
+0.2.0.0 已将 MX/CX 供电请求、时钟、SMMU、GMU 启动和首次命令写回接入
+KMDF 驱动的 D0 入口。实机固件缺少完整资源，Windows 板级服务尚未就绪。
+当前在模拟器中验证了主机端代码，尚未实现 Direct3D、Vulkan 或 OpenGL 硬件加速。
+
+| 电脑端测试 | 通过场景 |
+| --- | ---: |
+| ARM64 内核初始化库 | 50 |
+| KMDF 即插即用与只读状态 | 14 |
+| 测试签名 SYS 的供电、提交和恢复 | 56 |
+| ARM64 单文件安装器 | 25 |
+
+按[独立构建步骤](drivers/k60-a730/PE-SETUP.md#构建和复查)准备自有的 PE 和微码。
+在 Linux x86-64 运行以下命令即可构建并检查安装器，整个过程不连接手机。
+
+```bash
+bash drivers/k60-a730/install/verify.sh "$PWD/out/winpe-performance/k60-a730/power-init" "$PWD/out/bydj-pe-v4.0.3/media"
+```
+
 ## 驱动源码
 
+- [上电时序、板级服务接口和恢复条件](drivers/k60-a730/POWER.md)
 - [KMDF 驱动及 ARM64 单文件安装器](drivers/k60-a730/install/)
 - [GPU 固件解析、时钟、供电表、GMU、SMMU 和首次命令提交](drivers/k60-a730/kmd/)
 - [内核与固件模拟测试](drivers/k60-a730/tests/)
@@ -25,7 +46,8 @@ production display driver.
 
 ## Build scope
 
-Start with [the build instructions](drivers/k60-a730/README.md). Place private
+Start with the [standalone driver build](drivers/k60-a730/PE-SETUP.md#构建和复查)
+or the [graphics stack](drivers/k60-a730/README.md). Place private
 inputs and generated files outside the source tree or under `out/`. Supply your
 own matching firmware, Windows kits and PE media. No device dumps, proprietary
 microcode, signing keys, binaries or boot images are distributed here.
