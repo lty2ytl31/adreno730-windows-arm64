@@ -11,32 +11,36 @@ production display driver.
 
 ## 当前进展
 
+**2026-12-14，0.3.0.0**　[上电、离屏首帧和 Vulkan 后端](drivers/k60-a730/RENDER.md)
+已在电脑上验证。ARM64 驱动在模拟外设上完成上电、初始化、首帧提交和图像校验。
+24×24 图像的 576 个像素与 lavapipe 软件渲染相同。Windows Turnip 的二值同步接口
+已与内核静态库联测。Linux Turnip 编译了 730v3 着色器，并录制了 32 次绘制。
+尚未启动手机验证。实机缺少完整固件资源与 Windows 板级服务，
+仍需实现通用 WDDM 提交、调度和恢复，才能为应用提供硬件加速。
+
 **2026-12-14**　[D7VK 2.5 的独立构建与使用](drivers/k60-a730/D7VK.md)
 已支持生成 x86 和 ARM64 版 `ddraw.dll` 与对应的 Vulkan 加载器。
 Direct3D 3、5、6、7 即时模式使用 D7VK，8–11 沿用 DXVK。
 各架构分别核对了 346 项导入和 58 次纹理及采样器状态调用。
 测试在电脑上模拟，K60 尚缺能用于渲染的 Vulkan 驱动。
 
-0.2.0.0 已将 MX/CX 供电请求、时钟、SMMU、GMU 启动和首次命令写回接入
-KMDF 驱动的 D0 入口。实机固件缺少完整资源，Windows 板级服务尚未就绪。
-当前在模拟器中验证了主机端代码，尚未实现 Direct3D、Vulkan 或 OpenGL 硬件加速。
-
 | 电脑端测试 | 通过场景 |
 | --- | ---: |
 | ARM64 内核初始化库 | 50 |
 | KMDF 即插即用与只读状态 | 14 |
-| 测试签名 SYS 的供电、提交和恢复 | 56 |
-| ARM64 单文件安装器 | 25 |
+| 测试签名 SYS 的供电、提交、回读和恢复 | 74 |
+| ARM64 单文件安装器 | 30 |
 
 按[独立构建步骤](drivers/k60-a730/PE-SETUP.md#构建和复查)准备自有的 PE 和微码。
 在 Linux x86-64 运行以下命令即可构建并检查安装器，整个过程不连接手机。
 
 ```bash
-bash drivers/k60-a730/install/verify.sh "$PWD/out/winpe-performance/k60-a730/power-init" "$PWD/out/bydj-pe-v4.0.3/media"
+bash drivers/k60-a730/install/verify.sh "$PWD/out/winpe-performance/k60-a730/render" "$PWD/out/bydj-pe-v4.0.3/media"
 ```
 
 ## 驱动源码
 
+- [Vulkan 图形管线、ARM64 联测与着色器验证](drivers/k60-a730/RENDER.md#离线复查)
 - [上电时序、板级服务接口和恢复条件](drivers/k60-a730/POWER.md)
 - [KMDF 驱动及 ARM64 单文件安装器](drivers/k60-a730/install/)
 - [GPU 固件解析、时钟、供电表、GMU、SMMU 和首次命令提交](drivers/k60-a730/kmd/)
