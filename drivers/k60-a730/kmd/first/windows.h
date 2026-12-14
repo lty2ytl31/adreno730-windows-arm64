@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 #pragma once
 #include "../wddm.h"
+#include "../binary.h"
 #include "smmu.h"
 #include "rails.h"
 #include "PongAdrenoZap.h"
@@ -22,6 +23,7 @@ struct a730_board {
 struct a730_windows {
     struct a730_attempt attempt;
     struct k60_power power;
+    struct k60_access parent;
     struct k60_smmu mmu;
     struct a730_memory mem;
     struct a730_lease lease;
@@ -38,11 +40,17 @@ struct a730_windows {
 
 // Call from a serialized PASSIVE_LEVEL startup worker, never from a DPC.
 // Zero-initialized nonpaged context owned by the adapter, not by the stack.
-// Success only qualifies the private first write, not a functioning miniport.
+// Success qualifies the private write and offscreen test only.
 _IRQL_requires_(PASSIVE_LEVEL)
 NTSTATUS A730FirstStart(struct a730_windows *, const DXGKRNL_INTERFACE *,
     const struct a730_board *, const struct a730_blob images[IMAGE_COUNT],
     uint32_t sequence);
+
+// A private, fixed first frame. Never call this from the escape callback.
+_IRQL_requires_(PASSIVE_LEVEL)
+NTSTATUS A730FirstSynced(struct a730_sync *,uint32_t handle,struct a730_windows *,
+    const DXGKRNL_INTERFACE *,const struct a730_board *,
+    const struct a730_blob images[IMAGE_COUNT],uint32_t sequence);
 
 _IRQL_requires_(PASSIVE_LEVEL)
 NTSTATUS A730FirstRelease(struct a730_windows *);

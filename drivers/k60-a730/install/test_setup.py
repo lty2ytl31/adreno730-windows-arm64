@@ -131,14 +131,26 @@ class Setup(w.Machine):
             assert b == 0x80000000 and e == 3
             ret = 66
             self.handles[66] = INTERFACE
+        elif name == 'GetLastError' and mode=='no-status' and self.reads:
+            ret=0
+        elif name == 'DeviceIoControl' and b==0x2260c4:
+            assert a==66 and not c and not d and f==2336 and self.reads==1
+            self.reads+=1
+            frame=bytearray((j/'checks/initialized.frame').read_bytes())
+            if mode=='pixel-mismatch': frame[128]^=1
+            if mode=='wrong-epoch': frame[16]^=1
+            u.mem_write(e,bytes(frame))
+            store(g,2335 if mode=='short-frame' else 2336)
+            ret=int(mode!='frame-refused')
         elif name == 'DeviceIoControl':
             assert a == 66 and b == 0x2260c0 and not c and not d and f == 80
             self.reads += 1
             data = READY if mode == 'candidate' else NORMAL
-            if mode in ('initialized','failed','false-fence'):
+            if mode in ('initialized','failed','false-fence','pixel-mismatch',
+                        'wrong-epoch','short-frame','frame-refused'):
                 # Exercise the UI independently of the owner simulation.
                 fields = (5,0xc00000b5,8,8,12,0,0,0,0,0) if mode=='failed' else (
-                    6,0,11,0,18,14,0,5,511,1)
+                    6,0,11,0,18,16,0,5,511,1)
                 data = READY[:40]+pack('<10I',*fields)
                 if '--power' in sys.argv[2:]:
                     key = 'failed' if mode=='failed' else 'initialized'
@@ -147,7 +159,7 @@ class Setup(w.Machine):
                     data = data[:-4]+bytes(4)
             u.mem_write(e,bytes(80) if mode=='invalid' else data)
             store(g,80)
-            ret = 1
+            ret=int(mode!='no-status')
         else:
             return super().win32(u,pc,size,ctx)
         u.reg_write(w.X0,ret)
@@ -179,13 +191,13 @@ class Setup(w.Machine):
             text = self.text[21]
             assert ('已确认' in text) == (expected == 0)
             if not expected:
-                assert self.reads == 1 and '204 KiB' in text
+                assert self.reads == (2 if mode=='initialized' else 1) and '204 KiB' in text
                 assert ('5F8' in text) == (mode not in ('candidate','failed','initialized'))
                 assert ('板级服务' in text) == (mode == 'candidate')
                 assert '暂无图形加速' in text
                 assert ('未上电' in text) == (mode not in ('failed','initialized'))
                 assert ('初始化失败' in text) == (mode == 'failed')
-                assert ('首条写回已通过' in text) == (mode == 'initialized')
+                assert ('离屏图像回读通过' in text) == (mode == 'initialized')
             if mode == 'signed-refused':
                 assert '52' in text and '签名' in text
         assert self.launched == launches and not self.handles
@@ -202,9 +214,10 @@ cases = [
     ('verify',0,0),('extract',0,0),('desktop',10,0),('x64',10,0),('absent',1168,0),
     ('duplicate',52,0),('occupied',170,0),('same',0,0),('exists',183,0),('corrupt',23,0),
     ('full',112,0),('bad-read',23,0),('launch-fail',193,1),('signed-refused',0xe0000247,1),
-    ('not-started',21,1),('invalid',13,1),('no-interface',21,1),
+    ('not-started',21,1),('invalid',13,1),('no-interface',21,1),('no-status',13,1),
     ('delayed',0,1),('installed',0,1),('candidate',0,1),
-    ('initialized',0,1),('failed',0,1),('false-fence',13,1)]
+    ('initialized',0,1),('failed',0,1),('false-fence',13,1),
+    ('pixel-mismatch',13,1),('wrong-epoch',13,1),('short-frame',13,1),('frame-refused',13,1)]
 for mode,expected,count in cases:
     Setup(mode).run(expected,count)
 print(len(cases),'ARM64 setup scenarios passed with simulated Win32 and PnP services.')
