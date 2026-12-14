@@ -33,6 +33,14 @@ for enc in ('A','W'):
     proxies['DirectDrawEnumerateEx'+enc] = (0x123,0x456,1)
 
 
+def code_section(pe):
+    # llvm-strip normalizes the file alignment padding beyond VirtualSize.
+    section = next(s for s in pe.sections if s.Name.rstrip(b'\0')==b'.text')
+    size = section.Misc_VirtualSize
+    assert 0 < size <= section.SizeOfRawData
+    return section.VirtualAddress, section.get_data()[:size]
+
+
 class Model:
     def __init__(self, root, arch, self_load=False):
         dll = root/arch/'ddraw.dll'
@@ -44,7 +52,7 @@ class Model:
         assert pe.FILE_HEADER.Machine == (0xaa64 if self.arm else 0x14c)
         assert pe.FILE_HEADER.Characteristics & 0x2000
         self.base = pe.OPTIONAL_HEADER.ImageBase
-        self.text = next(s.get_data() for s in pe.sections if s.Name.rstrip(b'\0')==b'.text')
+        self.text = code_section(pe)
         present = {s.name.decode():s.ordinal for s in pe.DIRECTORY_ENTRY_EXPORT.symbols if s.address}
         assert present == {n:i for i,n in enumerate(exports,1) if n!='-'}
         self.entry = {s.name.decode():self.base+s.address for s in pe.DIRECTORY_ENTRY_EXPORT.symbols if s.address}
@@ -176,22 +184,25 @@ class Model:
         linked = work/'build/d7vk'/key[:16]/arch/'src/ddraw/ddraw.dll'
         with pefile.PE(str(linked),fast_load=True) as before:
             assert before.OPTIONAL_HEADER.ImageBase == self.base
-            code = next(s.get_data() for s in before.sections if s.Name.rstrip(b'\0')==b'.text')
-            assert self.text == code
+            assert self.text == code_section(before)
         symbols = subprocess.check_output([work/'tools/mingw/bin/llvm-nm',linked],text=True)
         # Only the object -> common device -> D3D9 device chain is needed.
         # Fill each pointer-sized member so this is independent of member offsets.
         ptr = '<Q' if self.arm else '<I'
         width = 8 if self.arm else 4
-        obj,common,self.device,table = (DATA+i*4096 for i in range(1,5))
-        for source,target in ((obj,common),(common,self.device),(self.device,table)):
-            self.u.mem_write(source,pack(ptr,target)*(4096//width))
+        common,self.device,table = (DATA+i*4096 for i in range(1,4))
+        self.u.mem_write(common,pack(ptr,self.device)*(4096//width))
+        self.u.mem_write(self.device,pack(ptr,table))
         # d3d9.h IDirect3DDevice9 slots for Get/SetTextureStageState and
         # Get/SetSamplerState. Leave all other calls unmapped.
         for slot in range(66,70):
             self.u.mem_write(table+width*slot,pack(ptr,self.stub('device:'+str(slot))))
         count = 0
         for version in (6,7):
+            # D3D6 updates m_alphaOpSet in its own object. A D3D7 instance
+            # has a different layout and must not reuse the modified storage.
+            obj = DATA+version*4096
+            self.u.mem_write(obj,pack(ptr,common)*(4096//width))
             for action in ('Get','Set'):
                 key = f'D3D{version}Device20{action}TextureStageState'
                 matches = [l for l in symbols.splitlines() if ' T ' in l and key in l]
