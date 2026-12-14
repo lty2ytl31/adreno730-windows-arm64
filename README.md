@@ -11,6 +11,12 @@ production display driver.
 
 ## 当前进展
 
+**2026-12-14**　[D7VK 2.5 的独立构建与使用](drivers/k60-a730/D7VK.md)
+已支持生成 x86 和 ARM64 版 `ddraw.dll` 与对应的 Vulkan 加载器。
+Direct3D 3、5、6、7 即时模式使用 D7VK，8–11 沿用 DXVK。
+各架构分别核对了 346 项导入和 58 次纹理及采样器状态调用。
+测试在电脑上模拟，K60 尚缺能用于渲染的 Vulkan 驱动。
+
 0.2.0.0 已将 MX/CX 供电请求、时钟、SMMU、GMU 启动和首次命令写回接入
 KMDF 驱动的 D0 入口。实机固件缺少完整资源，Windows 板级服务尚未就绪。
 当前在模拟器中验证了主机端代码，尚未实现 Direct3D、Vulkan 或 OpenGL 硬件加速。
@@ -36,6 +42,7 @@ bash drivers/k60-a730/install/verify.sh "$PWD/out/winpe-performance/k60-a730/pow
 - [GPU 固件解析、时钟、供电表、GMU、SMMU 和首次命令提交](drivers/k60-a730/kmd/)
 - [内核与固件模拟测试](drivers/k60-a730/tests/)
 - [图形组件、构建环境与依赖](drivers/k60-a730/README.md)
+- [D7VK 兼容库、应用架构选择和离线验证](drivers/k60-a730/D7VK.md)
 - [首次提交实验说明](drivers/k60-a730/FIRST-SUBMIT.md)
 - [PE 安装器说明](drivers/k60-a730/PE-SETUP.md)
 
@@ -61,3 +68,5 @@ External components retain their own terms, including ArmSmmu4K (MIT),
 the SM8475 clock and ZAP sources (BSD-2-Clause-Patent) and the CP register
 profile (GPL-2.0-only). See [license texts](LICENSES/) and
 [source references](drivers/k60-a730/FIRST-SUBMIT.md#依据与许可).
+The optional D7VK package includes upstream notices for D7VK (zlib/libpng),
+its dependencies and the Khronos Vulkan loader in `d7vk/NOTICE.txt`.
